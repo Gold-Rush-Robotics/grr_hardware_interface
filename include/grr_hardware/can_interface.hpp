@@ -9,6 +9,8 @@
 #include <sys/ioctl.h>
 #include <unistd.h>
 #include <map>
+#include <unordered_map>
+#include <unordered_set>
 
 namespace grr_hardware
 {
@@ -24,12 +26,23 @@ private:
   std::string can_interface_name_ = "can0"; // Default interface
   int socket_fd_ = -1;
 
-  // Joint name to CAN joint name mapping
-  std::map<std::string, std::string> ros_to_can_joint_names_;
+  struct CanIds
+  {
+    uint32_t cmd_id = 0;
+    uint32_t fb_id = 0;
+  };
 
-  // CAN IDs for "FRONT" node
-  static constexpr uint32_t COMMAND_ID = 0x100; // rxId in firmware
-  static constexpr uint32_t FEEDBACK_ID = 0x101; // txId in firmware
+  // Joint name mappings
+  std::unordered_map<std::string, std::string> ros_to_can_joint_names_;
+  std::unordered_map<std::string, std::string> can_to_ros_joint_names_;
+
+  // Per-CAN joint IDs and behavior
+  std::unordered_map<std::string, CanIds> can_joint_ids_;
+  std::unordered_set<uint32_t> feedback_ids_;
+  std::unordered_set<std::string> invert_can_joints_;
+
+  // Joint indices to control
+  std::vector<size_t> controlled_joint_indices_;
 
   // Utility
   bool open_can_socket(const std::string & interface_name);
